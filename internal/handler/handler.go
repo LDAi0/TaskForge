@@ -10,7 +10,9 @@ import (
 	"net/http"
 	"taskforge/internal/api"
 	"taskforge/internal/task"
-	"uuid"
+	"time"
+
+	"github.com/google/uuid"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
@@ -35,13 +37,15 @@ func (h *Handler) notFound (w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) getHealth (w http.ResponseWriter, r *http.Request) {
-	t, err := h.service.HealthStatus(r.Context())
+	responseTime := time.Now
+	err := h.service.HealthStatus(r.Context())
 	if err!=nil{
 		h.writeServiceError(w, err)
+		return
 	}
 	response := api.HealthResponse{
-		ResponseTimeMs: t.Response_Time_Ms,
-		Status: api.HealthResponseStatus(t.Status),
+		ResponseTimeMs: int(time.Since(responseTime()).Milliseconds()),
+		Status: api.HealthResponseStatus("ok"),
 	}
 	writeJSON(w, http.StatusOK, response)
 }
@@ -59,6 +63,7 @@ func (h *Handler) postTask (w http.ResponseWriter, r *http.Request) {
 	})
 	if err!=nil{
 		h.writeServiceError(w,err)
+		return
 	}
 	id, err := uuid.Parse(t.ID)
 	if err!=nil{
@@ -70,7 +75,7 @@ func (h *Handler) postTask (w http.ResponseWriter, r *http.Request) {
 		Id: openapi_types.UUID(id),
 		Status: api.PostTaskResponseStatus(t.Status),
 	}
-	writeJSON(w,http.StatusOK,response)
+	writeJSON(w,http.StatusAccepted,response)
 
 }
 
@@ -90,10 +95,10 @@ func (h *Handler) getTask (w http.ResponseWriter, r *http.Request) {
 		Status: api.GetTaskResponseStatus(t.Status),
 		Attempts: int(t.Attempts),
 		CreatedAt: t.Created_at,
-		StartedAt: &t.Started_at,
-		FinishedAt: &t.Finished_at,
-		Result: (*api.Result)(&t.Result),
-		Error:	(*api.TaskError)(&t.Error),
+		StartedAt: t.Started_at,
+		FinishedAt: t.Finished_at,
+		Result: (*api.Result)(t.Result),
+		Error:	(*api.TaskError)(t.Error),
 	}
 	writeJSON(w,http.StatusOK,response)
 }

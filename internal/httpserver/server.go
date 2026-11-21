@@ -3,12 +3,13 @@ package httpserver
 import (
 	"log/slog"
 	"net/http"
+	"os"
 	"runtime/debug"
 	"time"
 )
 func New(handler http.Handler) *http.Server{
 	return &http.Server{
-		Addr: ":8080",
+		Addr: os.Getenv("API_PORT"),
 		Handler: recoverer(handler),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,

@@ -6,12 +6,12 @@ type Task struct{
 	Report_type string
 	Parameters 	Parameters
 	Status 		string
-	Result 		Result
-	Error 		Error
+	Result 		*Result
+	Error 		*Error
 	Attempts 	int32
 	Created_at 	time.Time
-	Started_at 	time.Time
-	Finished_at time.Time
+	Started_at 	*time.Time
+	Finished_at *time.Time
 }
 
 type HealthStatus struct{
@@ -20,19 +20,19 @@ type HealthStatus struct{
 }
 
 type Parameters struct{
-	PeriodDays int
+	PeriodDays int `json:"period_days"`
 }
 
 type PostInput struct{
-	Parameters Parameters
-	ReportType string
+	Parameters Parameters `json:"parameters"`
+	ReportType string	  `json:"report_type"`
 }
 
 type Result struct{
-	Summary string
+	Summary string `json:"summary"`
 }
 
 type Error struct{
-	Details *string
-	Message string
+	Details *string `json:"details,omitempty"`
+	Message string	`json:"message"`
 }

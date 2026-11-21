@@ -5,8 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"time"
-
 	"github.com/google/uuid"
 )
 var (
@@ -61,11 +59,6 @@ func (s *Service) Get(ctx context.Context, ID string) (Task, error){
 	return item, nil
 }
 
-func (s *Service) HealthStatus(ctx context.Context) (HealthStatus, error){
-	responseTime := time.Now()
-
-	return HealthStatus{
-		Status: "ok",
-		Response_Time_Ms: int(time.Since(responseTime)),
-	}, nil
+func (s *Service) HealthStatus(ctx context.Context) error{
+	return nil
 }
