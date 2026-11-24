@@ -98,6 +98,7 @@ type GetTaskResponse struct {
 	Error      *TaskError            `json:"error"`
 	FinishedAt *time.Time            `json:"finished_at"`
 	Id         openapi_types.UUID    `json:"id"`
+	LeaseUntil *time.Time            `json:"lease_until,omitempty"`
 	Result     *Result               `json:"result"`
 	StartedAt  *time.Time            `json:"started_at"`
 	Status     GetTaskResponseStatus `json:"status"`

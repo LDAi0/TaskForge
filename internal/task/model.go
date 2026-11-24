@@ -12,6 +12,7 @@ type Task struct{
 	Created_at 	time.Time
 	Started_at 	*time.Time
 	Finished_at *time.Time
+	Lease_until *time.Time
 }
 
 type HealthStatus struct{

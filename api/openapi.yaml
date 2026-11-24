@@ -126,6 +126,10 @@ components:
           $ref: '#/components/schemas/Result'
         error:
             $ref: '#/components/schemas/TaskError'
+        lease_until:
+          type: string
+          format: date-time
+          nullable: true
     PostTaskRequest:
       type: object
       required: [report_type,parameters]
