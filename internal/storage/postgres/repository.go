@@ -56,6 +56,70 @@ func (r *Repository) Post(ctx context.Context, tsk task.PostInput) (task.Task, e
 	return posted, nil
 }
 
+func (r *Repository) Update(ctx context.Context, tsk task.Task) (task.Task, error){
+	query := `
+	UPDATE public.tasks
+	SET
+		report_type = $2,
+		parameters  = $3,
+		status      = $4,
+		result      = $5,
+		error       = $6,
+		attempts    = $7,
+		created_at  = $8,
+		started_at  = $9,
+		finished_at = $10
+	WHERE id = $1
+	RETURNING id, report_type, parameters, status, result, error, attempts, created_at, started_at, finished_at
+`
+
+	updated, err := scanTask(r.pool.QueryRow(ctx, query,
+		tsk.ID,
+		tsk.Report_type,
+		tsk.Parameters,
+		tsk.Status,
+		tsk.Result,
+		tsk.Error,
+		tsk.Attempts,
+		tsk.Created_at,
+		tsk.Started_at,
+		tsk.Finished_at,
+		))
+	if err!= nil{
+		return task.Task{}, fmt.Errorf("update task error in postgres: %w", err)
+	}
+	return updated, nil
+}
+
+func (r *Repository) ReportTask(ctx context.Context) (task.Task,error){
+	query := `
+		WITH next_task AS (
+			SELECT id
+			FROM tasks
+			WHERE status = 'pending'
+			ORDER BY created_at ASC, id ASC
+			LIMIT 1
+			FOR UPDATE SKIP LOCKED
+		)
+		UPDATE tasks
+		SET status = 'running',
+			started_at = now(),
+			attempts = attempts + 1,
+			lease_until = now() + interval '30 seconds'
+		FROM next_task
+		WHERE tasks.id = next_task.id
+		RETURNING tasks.*;
+	`
+	t, err := scanTask(r.pool.QueryRow(ctx, query))
+	if err!= nil{
+		if errors.Is(err, pgx.ErrNoRows){
+			return task.Task{}, task.ErrNoFindTaskPending
+		}
+		return task.Task{}, fmt.Errorf("get task error in postgres: %w", err)
+	}
+	return t, nil
+}
+
 func (r *Repository) Get(ctx context.Context, ID string) (task.Task, error){
 	query := `
 		SELECT id, report_type, parameters, status, result, error, attempts, created_at, started_at, finished_at
@@ -85,6 +149,7 @@ func scanTask(row pgx.Row) (task.Task, error){
 		&t.Created_at,
 		&t.Started_at,
 		&t.Finished_at,
+		&t.Lease_until,
 	)
 	if err!=nil{
 		return task.Task{},err
