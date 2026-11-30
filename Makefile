@@ -9,3 +9,9 @@ migrate-down:
 
 migrate-force:
 	migrate -path migrations -database "$(DATABASE_URL)" force 1
+
+run-api:
+	set -a && . ./.env && set +a && go run ./cmd/api/main.go
+run-worker: 
+	set -a && . ./.env && set +a && go run ./cmd/worker/main.go
+

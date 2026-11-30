@@ -99,6 +99,7 @@ func (h *Handler) getTask (w http.ResponseWriter, r *http.Request) {
 		FinishedAt: t.Finished_at,
 		Result: (*api.Result)(t.Result),
 		Error:	(*api.TaskError)(t.Error),
+		LeaseUntil: t.Lease_until,
 	}
 	writeJSON(w,http.StatusOK,response)
 }

@@ -10,7 +10,7 @@ var(
 )
 
 func SummaryReportTask(t Task, started time.Time) (Task, error){
-	finished := time.Time{}
+	finished := time.Now()
 	return Task{
 		ID: t.ID,
 		Report_type: t.Report_type,

@@ -31,5 +31,5 @@ func main(){
 	defer pool.Close()
 
 	work := worker.NewWorker(postgres.NewRepository(pool))
-	go(work.Run(ctx))
+	work.Run(ctx)
 }

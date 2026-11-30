@@ -30,6 +30,9 @@ func NewWorker(r Reposiroty) *Worker{
 
 func (w *Worker) Run (ctx context.Context) error{
 	for{
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		t, err := w.repository.ReportTask(ctx)
 		if err != nil{
 			if errors.Is(err, task.ErrNoFindTaskPending){
@@ -37,13 +40,18 @@ func (w *Worker) Run (ctx context.Context) error{
 				continue
 			}
 			slog.Error("worker error", "error", err)
+			continue
 		}
 		switch
 		{
 		case (strings.ToLower(t.Report_type))=="summary":
 			reportedTask, err := task.SummaryReportTask(t, time.Now())
 			if err != nil{
-				failTask(reportedTask, err)
+				failedTask := failTask(reportedTask, err)
+				_, err = w.repository.Update(ctx, failedTask)
+				if err != nil {
+					slog.Error("update failed task", "error", err)
+				}
 				slog.Error("report task error", "error", err)
 				continue
 			}
@@ -53,6 +61,11 @@ func (w *Worker) Run (ctx context.Context) error{
 				continue
 			}
 		default:
+			failedTask := failTask(t,errors.New("unknown report type"))
+			_, err := w.repository.Update(ctx, failedTask)
+			if err!=nil{
+				slog.Error("update failed task", "error", err)
+			}
 			slog.Error("unknown report type")
 			time.Sleep(500 * time.Millisecond)
 		}
@@ -67,7 +80,6 @@ func failTask(reportedTask task.Task, err error) task.Task{
 		Details: &details,
 	}
 	reportedTask.Status = "failed"
-	reportedTask.Started_at = &failTime
 	reportedTask.Finished_at = &failTime
 	return reportedTask
 }

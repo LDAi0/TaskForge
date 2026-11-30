@@ -39,7 +39,7 @@ func (r *Repository) Post(ctx context.Context, tsk task.PostInput) (task.Task, e
 	query := `
 		INSERT INTO public.tasks (report_type, parameters, status)
 		VALUES ($1, $2, $3)
-		RETURNING id, report_type, parameters, status, result, error, attempts, created_at, started_at, finished_at
+		RETURNING id, report_type, parameters, status, result, error, attempts, created_at, started_at, finished_at, lease_until
 	`
 	posted, err := scanTask(r.pool.QueryRow(ctx, query,
 		tsk.ReportType,
@@ -70,7 +70,7 @@ func (r *Repository) Update(ctx context.Context, tsk task.Task) (task.Task, erro
 		started_at  = $9,
 		finished_at = $10
 	WHERE id = $1
-	RETURNING id, report_type, parameters, status, result, error, attempts, created_at, started_at, finished_at
+	RETURNING id, report_type, parameters, status, result, error, attempts, created_at, started_at, finished_at, lease_until
 `
 
 	updated, err := scanTask(r.pool.QueryRow(ctx, query,
@@ -122,7 +122,7 @@ func (r *Repository) ReportTask(ctx context.Context) (task.Task,error){
 
 func (r *Repository) Get(ctx context.Context, ID string) (task.Task, error){
 	query := `
-		SELECT id, report_type, parameters, status, result, error, attempts, created_at, started_at, finished_at
+		SELECT id, report_type, parameters, status, result, error, attempts, created_at, started_at, finished_at, lease_until
 		FROM public.tasks
 		WHERE id = $1
 	`
