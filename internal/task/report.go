@@ -22,6 +22,6 @@ func SummaryReportTask(t Task, started time.Time) (Task, error){
 		Created_at: t.Created_at,
 		Started_at: &started,
 		Finished_at: &finished,
-		Lease_until: nil,
+		Lease_until: t.Lease_until,
 	}, nil
 }

@@ -71,6 +71,8 @@ func (r *Repository) Update(ctx context.Context, tsk task.Task) (task.Task, erro
 		finished_at = $10,
 		lease_until = $11
 	WHERE id = $1
+		AND lease_until = $11
+		AND lease_until > now()
 	RETURNING id, report_type, parameters, status, result, error, attempts, created_at, started_at, finished_at, lease_until
 `
 

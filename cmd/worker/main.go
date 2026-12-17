@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"runtime"
 	"syscall"
 	"taskforge/internal/config"
 	"taskforge/internal/storage/postgres"
@@ -30,9 +31,9 @@ func main(){
 	}
 	defer pool.Close()
 
-	work := worker.NewWorker(postgres.NewRepository(pool))
-	if err := work.Run(ctx); err != nil{
-		slog.Info("context of worker is closed")
+	workerPool := worker.NewPool(postgres.NewRepository(pool), runtime.NumCPU())
+	if err := workerPool.Run(ctx); err == nil{
+		slog.Info("context of worker pool is closed")
 	}
 
 }
