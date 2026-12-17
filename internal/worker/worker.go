@@ -40,6 +40,7 @@ func (w *Worker) Run (ctx context.Context) error{
 				continue
 			}
 			slog.Error("worker error", "error", err)
+			time.Sleep(1000 * time.Millisecond)
 			continue
 		}
 		switch
@@ -51,13 +52,22 @@ func (w *Worker) Run (ctx context.Context) error{
 				_, err = w.repository.Update(ctx, failedTask)
 				if err != nil {
 					slog.Error("update failed task", "error", err)
+					time.Sleep(1000 * time.Millisecond)
 				}
 				slog.Error("report task error", "error", err)
+				time.Sleep(1000 * time.Millisecond)
 				continue
 			}
 			
+			if reportedTask.Lease_until.After(time.Now()){
+				slog.Error("lease is passed")
+				time.Sleep(1000 * time.Millisecond)
+				continue
+			}
+
 			if _, errUpdate := w.repository.Update(ctx, reportedTask); errUpdate!=nil{
-				slog.Error("update task error", "error", err)
+				slog.Error("update task error", "error", errUpdate)
+				time.Sleep(1000 * time.Millisecond)
 				continue
 			}
 		default:
@@ -65,6 +75,8 @@ func (w *Worker) Run (ctx context.Context) error{
 			_, err := w.repository.Update(ctx, failedTask)
 			if err!=nil{
 				slog.Error("update failed task", "error", err)
+				time.Sleep(1000 * time.Millisecond)
+				continue
 			}
 			slog.Error("unknown report type")
 			time.Sleep(500 * time.Millisecond)

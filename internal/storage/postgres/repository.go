@@ -68,7 +68,8 @@ func (r *Repository) Update(ctx context.Context, tsk task.Task) (task.Task, erro
 		attempts    = $7,
 		created_at  = $8,
 		started_at  = $9,
-		finished_at = $10
+		finished_at = $10,
+		lease_until = $11
 	WHERE id = $1
 	RETURNING id, report_type, parameters, status, result, error, attempts, created_at, started_at, finished_at, lease_until
 `
@@ -84,6 +85,7 @@ func (r *Repository) Update(ctx context.Context, tsk task.Task) (task.Task, erro
 		tsk.Created_at,
 		tsk.Started_at,
 		tsk.Finished_at,
+		tsk.Lease_until,
 		))
 	if err!= nil{
 		return task.Task{}, fmt.Errorf("update task error in postgres: %w", err)
@@ -96,7 +98,7 @@ func (r *Repository) ReportTask(ctx context.Context) (task.Task,error){
 		WITH next_task AS (
 			SELECT id
 			FROM tasks
-			WHERE status = 'pending'
+			WHERE (status = 'pending' AND attempts < 100) OR (status = 'running' AND lease_until < now() AND attempts < 100)
 			ORDER BY created_at ASC, id ASC
 			LIMIT 1
 			FOR UPDATE SKIP LOCKED

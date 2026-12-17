@@ -31,5 +31,8 @@ func main(){
 	defer pool.Close()
 
 	work := worker.NewWorker(postgres.NewRepository(pool))
-	work.Run(ctx)
+	if err := work.Run(ctx); err != nil{
+		slog.Info("context of worker is closed")
+	}
+
 }
