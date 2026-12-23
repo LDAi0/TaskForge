@@ -70,6 +70,18 @@ func (w *Worker) Run (ctx context.Context) error{
 			time.Sleep(1000 * time.Millisecond)
 			continue
 		}
+		if t.Attempts == 100{
+			t.Status = "failed"
+			failedTask := failTask(t, err)
+			_, updateErr := w.repository.Update(ctx, failedTask)
+			if updateErr != nil {
+				slog.Error("update failed task", "error", err, "worker id", w.id)
+				time.Sleep(1000 * time.Millisecond)
+			}
+			slog.Error("report task error", "error", err, "worker id", w.id)
+			time.Sleep(1000 * time.Millisecond)
+			continue
+		}
 		switch
 		{
 		case (strings.ToLower(t.Report_type))=="summary":

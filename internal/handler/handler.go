@@ -37,14 +37,14 @@ func (h *Handler) notFound (w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) getHealth (w http.ResponseWriter, r *http.Request) {
-	responseTime := time.Now
+	responseTime := time.Now()
 	err := h.service.HealthStatus(r.Context())
 	if err!=nil{
 		h.writeServiceError(w, err)
 		return
 	}
 	response := api.HealthResponse{
-		ResponseTimeMs: int(time.Since(responseTime()).Milliseconds()),
+		ResponseTimeMs: int(time.Since(responseTime).Milliseconds()),
 		Status: api.HealthResponseStatus("ok"),
 	}
 	writeJSON(w, http.StatusOK, response)
@@ -100,6 +100,7 @@ func (h *Handler) getTask (w http.ResponseWriter, r *http.Request) {
 		Result: (*api.Result)(t.Result),
 		Error:	(*api.TaskError)(t.Error),
 		LeaseUntil: t.Lease_until,
+		LeaseToken: t.Lease_token,
 	}
 	writeJSON(w,http.StatusOK,response)
 }
@@ -124,8 +125,10 @@ func (h *Handler) writeServiceError(w http.ResponseWriter, err error){
 
 func decodeJSON(w http.ResponseWriter, r *http.Request, value any) error{
 	contentType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
-	if err!=nil || contentType != "application/json"{
-		return fmt.Errorf("Content-Type error(must be application/json): %w", err)
+	if contentType != "application/json"{
+		return fmt.Errorf("Content-Type error(must be application/json)")
+	}else if err !=nil{
+		return fmt.Errorf("Error parsing media type: %w", err)
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 	decoder := json.NewDecoder(r.Body); decoder.DisallowUnknownFields()

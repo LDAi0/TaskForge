@@ -2,10 +2,10 @@ generate:
 	go run github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@v2.7.2 --config api/oapi-codegen.yaml api/openapi.yaml
 
 migrate-up:
-	migrate -path migrations -database "$(DATABASE_URL)" up
+	set -a && . ./.env && set +a && migrate -path migrations -database "$$DATABASE_URL" up
 
 migrate-down:
-	migrate -path migrations -database "$(DATABASE_URL)" down
+	set -a && . ./.env && set +a && migrate -path migrations -database "$$DATABASE_URL" down
 
 migrate-force:
 	migrate -path migrations -database "$(DATABASE_URL)" force 1

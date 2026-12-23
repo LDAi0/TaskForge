@@ -130,6 +130,10 @@ components:
           type: string
           format: date-time
           nullable: true
+        lease_token:
+          type: string
+          format: uuid
+          nullable: true
     PostTaskRequest:
       type: object
       required: [report_type,parameters]

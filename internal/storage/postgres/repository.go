@@ -103,7 +103,7 @@ func (r *Repository) ReportTask(ctx context.Context) (task.Task,error){
 		WITH next_task AS (
 			SELECT id
 			FROM tasks
-			WHERE (status = 'pending' AND attempts < 100) OR (status = 'running' AND lease_until < now() AND attempts < 100)
+			WHERE (status = 'pending') OR (status = 'running' AND lease_until < now())
 			ORDER BY created_at ASC, id ASC
 			LIMIT 1
 			FOR UPDATE SKIP LOCKED
