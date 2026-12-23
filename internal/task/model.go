@@ -1,5 +1,10 @@
 package task
-import "time"
+
+import (
+	"time"
+
+	"github.com/google/uuid"
+)
 
 type Task struct{
 	ID 			string
@@ -13,6 +18,7 @@ type Task struct{
 	Started_at 	*time.Time
 	Finished_at *time.Time
 	Lease_until *time.Time
+	Lease_token *uuid.UUID
 }
 
 type HealthStatus struct{

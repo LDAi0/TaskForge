@@ -8,7 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	//"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
-
+	//"github.com/google/uuid"
 	"taskforge/internal/task"
 )
 
@@ -39,7 +39,7 @@ func (r *Repository) Post(ctx context.Context, tsk task.PostInput) (task.Task, e
 	query := `
 		INSERT INTO public.tasks (report_type, parameters, status)
 		VALUES ($1, $2, $3)
-		RETURNING id, report_type, parameters, status, result, error, attempts, created_at, started_at, finished_at, lease_until
+		RETURNING id, report_type, parameters, status, result, error, attempts, created_at, started_at, finished_at, lease_until, lease_token
 	`
 	posted, err := scanTask(r.pool.QueryRow(ctx, query,
 		tsk.ReportType,
@@ -69,11 +69,13 @@ func (r *Repository) Update(ctx context.Context, tsk task.Task) (task.Task, erro
 		created_at  = $8,
 		started_at  = $9,
 		finished_at = $10,
-		lease_until = $11
+		lease_until = $11,
+		lease_token = $12
 	WHERE id = $1
 		AND lease_until = $11
-		AND lease_until > now()
-	RETURNING id, report_type, parameters, status, result, error, attempts, created_at, started_at, finished_at, lease_until
+		AND lease_token = $12
+		AND lease_until > clock_timestamp()
+	RETURNING id, report_type, parameters, status, result, error, attempts, created_at, started_at, finished_at, lease_until, lease_token
 `
 
 	updated, err := scanTask(r.pool.QueryRow(ctx, query,
@@ -88,6 +90,7 @@ func (r *Repository) Update(ctx context.Context, tsk task.Task) (task.Task, erro
 		tsk.Started_at,
 		tsk.Finished_at,
 		tsk.Lease_until,
+		tsk.Lease_token,
 		))
 	if err!= nil{
 		return task.Task{}, fmt.Errorf("update task error in postgres: %w", err)
@@ -108,6 +111,7 @@ func (r *Repository) ReportTask(ctx context.Context) (task.Task,error){
 		UPDATE tasks
 		SET status = 'running',
 			started_at = now(),
+			lease_token = gen_random_uuid(),
 			attempts = attempts + 1,
 			lease_until = now() + interval '30 seconds'
 		FROM next_task
@@ -126,7 +130,7 @@ func (r *Repository) ReportTask(ctx context.Context) (task.Task,error){
 
 func (r *Repository) Get(ctx context.Context, ID string) (task.Task, error){
 	query := `
-		SELECT id, report_type, parameters, status, result, error, attempts, created_at, started_at, finished_at, lease_until
+		SELECT id, report_type, parameters, status, result, error, attempts, created_at, started_at, finished_at, lease_until, lease_token
 		FROM public.tasks
 		WHERE id = $1
 	`
@@ -154,6 +158,7 @@ func scanTask(row pgx.Row) (task.Task, error){
 		&t.Started_at,
 		&t.Finished_at,
 		&t.Lease_until,
+		&t.Lease_token,
 	)
 	if err!=nil{
 		return task.Task{},err
